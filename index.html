@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>
+SAA V2 • Sistema de Avaliação Anual
+</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+:root{
+
+    --bg:#020817;
+
+    --card:#091a3b;
+
+    --sidebar:#071327;
+
+    --border:#183251;
+
+    --text:#ffffff;
+
+    --muted:#94a3b8;
+
+    --blue:#38bdf8;
+
+    --green:#22c55e;
+
+    --yellow:#fbbf24;
+
+    --purple:#a855f7;
+
+    --red:#ef4444;
+
+}
+
+body{
+
+    background:var(--bg);
+
+    color:var(--text);
+
+    height:100vh;
+
+    overflow:hidden;
+
+}
+
+#app{
+
+    display:flex;
+
+    height:100vh;
+
+}
+
+/* =======================
+SIDEBAR
+======================= */
+
+.sidebar{
+
+    width:250px;
+
+    background:var(--sidebar);
+
+    border-right:1px solid var(--border);
+
+    padding:20px;
+
+}
+
+.logo{
+
+    font-size:44px;
+
+    font-weight:900;
+
+    color:var(--blue);
+
+}
+
+.sub{
+
+    color:var(--muted);
+
+    font-size:13px;
+
+    margin-bottom:20px;
+
+}
+
+.menu{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:8px;
+
+}
+
+.menu button{
+
+    border:none;
+
+    padding:14px;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    background:#0f172a;
+
+    color:white;
+
+    text-align:left;
+
+}
+
+.menu button:hover{
+
+    background:#1e293b;
+
+}
+
+/* =======================
+MAIN
+======================= */
+
+.main{
+
+    flex:1;
+
+    padding:24px;
+
+    overflow:auto;
+
+}
+
+.titulo{
+
+    font-size:34px;
+
+    font-weight:800;
+
+    margin-bottom:8px;
+
+}
+
+.subtitulo{
+
+    color:var(--muted);
+
+    margin-bottom:20px;
+
+}
+
+/* =======================
+CARDS
+======================= */
+
+.cards{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(
+        auto-fit,
+        minmax(220px,1fr)
+    );
+
+    gap:14px;
+
+}
+
+.card{
+
+    background:var(--card);
+
+    border:1px solid var(--border);
+
+    border-radius:14px;
+
+    padding:18px;
+
+}
+
+.card h3{
+
+    color:var(--muted);
+
+    margin-bottom:8px;
+
+    font-size:13px;
+
+}
+
+.valor{
+
+    font-size:34px;
+
+    font-weight:800;
+
+}
+
+/* =======================
+FORM
+======================= */
+
+.form{
+
+    display:flex;
+
+    flex-wrap:wrap;
+
+    gap:10px;
+
+    margin-top:20px;
+
+}
+
+input,
+select{
+
+    background:#0f172a;
+
+    color:white;
+
+    border:1px solid #334155;
+
+    padding:12px;
+
+    border-radius:8px;
+
+}
+
+.botao{
+
+    background:var(--blue);
+
+    color:white;
+
+    border:none;
+
+    padding:12px 18px;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+}
+
+.botao:hover{
+
+    opacity:.9;
+
+}
+
+/* =======================
+LISTA
+======================= */
+
+.lista{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:10px;
+
+}
+
+.item{
+
+    background:var(--card);
+
+    border:1px solid var(--border);
+
+    border-radius:10px;
+
+    padding:14px;
+
+}
+
+.item small{
+
+    display:block;
+
+    margin-top:5px;
+
+    color:var(--muted);
+
+}
+
+/* =======================
+RESPONSIVO
+======================= */
+
+@media(max-width:900px){
+
+    #app{
+
+        flex-direction:column;
+
+    }
+
+    .sidebar{
+
+        width:100%;
+
+    }
+
+}
+
+</style>
+
+</head>
+<body>
+
+<div id="app">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            SAA
+        </div>
+
+        <div class="sub">
+            Sistema de Avaliação Anual
+        </div>
+
+        <div class="menu">
+
+            <button onclick="dashboard()">
+                🏠 Dashboard
+            </button>
+
+            <button onclick="pessoas()">
+                👤 Pessoas
+            </button>
+
+            <button onclick="avaliar()">
+                📝 Avaliar
+            </button>
+
+            <button onclick="medias()">
+                📊 Médias
+            </button>
+
+            <button onclick="ranking()">
+                🏆 Ranking
+            </button>
+
+            <button onclick="historico()">
+                📜 Histórico
+            </button>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+
+    <main class="main">
+
+        <div id="conteudo">
+
+            <div class="titulo">
+                SAA V2
+            </div>
+
+            <div class="subtitulo">
+                Sistema de Avaliação Anual da Nova Nexus
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+
+                    <h3>
+                        👤 Pessoas
+                    </h3>
+
+                    <div class="valor">
+                        0
+                    </div>
+
+                </div>
+
+                <div class="card">
+
+                    <h3>
+                        📋 Avaliações
+                    </h3>
+
+                    <div class="valor">
+                        0
+                    </div>
+
+                </div>
+
+                <div class="card">
+
+                    <h3>
+                        📅 Ano
+                    </h3>
+
+                    <div class="valor">
+                        2026
+                    </div>
+
+                </div>
+
+                <div class="card">
+
+                    <h3>
+                        ⭐ Nota Geral
+                    </h3>
+
+                    <div class="valor">
+                        —
+                    </div>
+
+                </div>
+
+                <div class="card">
+
+                    <h3>
+                        🏷 Classe Média
+                    </h3>
+
+                    <div class="valor">
+                        —
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div
+        id="msg"
+        style="
+        margin-top:15px;
+        color:#38bdf8;
+        ">
+
+        </div>
+
+    </main>
+
+</div>
+<script>
+
+/* ==========================
+FIREBASE
+========================== */
+
+const DB =
+"https://nova-nexus-smn-default-rtdb.firebaseio.com";
+
+const SAA_URL =
+DB + "/saa.json";
+
+const SMN_MSGS =
+DB + "/smn/canais/sistema/msgs.json";
+
+/* ==========================
+ATRIBUTOS
+========================== */
+
+const ATRIBUTOS = [
+
+    "forca",
+
+    "velocidade",
+
+    "inteligencia",
+
+    "habilidade",
+
+    "agilidade",
+
+    "memoria"
+
+];
+
+/* ==========================
+BANCO
+========================== */
+
+let banco = {
+
+    pessoas:{},
+
+    avaliacoes:{},
+
+    configuracoes:{
+
+        anoAtual:
+        new Date()
+        .getFullYear()
+        .toString(),
+
+        ativo:true
+
+    }
+
+};
+
+/* ==========================
+UTIL
+========================== */
+
+function agora(){
+
+    return new Date()
+    .toLocaleString(
+        "pt-BR"
+    );
+
+}
+
+function anoAtual(){
+
+    return new Date()
+    .getFullYear()
+    .toString();
+
+}
+
+function msg(texto){
+
+    document
+    .getElementById(
+        "msg"
+    ).textContent =
+    texto || "";
+
+}
+
+/* ==========================
+CLASSE
+========================== */
+
+function classificar(n){
+
+    if(n >= 56)
+        return "Lenda";
+
+    if(n >= 46)
+        return "Elite";
+
+    if(n >= 31)
+        return "Sólido";
+
+    if(n >= 16)
+        return "Em Desenvolvimento";
+
+    return "Iniciante";
+
+}
+
+/* ==========================
+NOTA GERAL
+========================== */
+
+function calcularNota(av){
+
+    return (
+
+        Number(av.forca || 0)
+
+        +
+
+        Number(av.velocidade || 0)
+
+        +
+
+        Number(av.inteligencia || 0)
+
+        +
+
+        Number(av.habilidade || 0)
+
+        +
+
+        Number(av.agilidade || 0)
+
+        +
+
+        Number(av.memoria || 0)
+
+    );
+
+}
+
+/* ==========================
+NORMALIZAR
+========================== */
+
+function normalizarBanco(raw){
+
+    const d =
+    raw && typeof raw === "object"
+    ? raw
+    : {};
+
+    return{
+
+        pessoas:
+        d.pessoas || {},
+
+        avaliacoes:
+        d.avaliacoes || {},
+
+        configuracoes:
+        d.configuracoes || {
+
+            anoAtual:
+            anoAtual(),
+
+            ativo:true
+
+        }
+
+    };
+
+}
+
+/* ==========================
+SALVAR FIREBASE
+========================== */
+
+async function salvar(){
+
+    try{
+
+        await fetch(
+            SAA_URL,
+            {
+                method:"PUT",
+
+                headers:{
+                    "Content-Type":
+                    "application/json"
+                },
+
+                body:
+                JSON.stringify(
+                    banco
+                )
+
+            }
+        );
+
+        msg(
+            "Salvo no Firebase."
+        );
+
+    }catch(err){
+
+        console.error(err);
+
+        msg(
+            "Erro ao salvar."
+        );
+
+    }
+
+}
+
+/* ==========================
+CARREGAR FIREBASE
+========================== */
+
+async function carregar(){
+
+    try{
+
+        const r =
+        await fetch(
+            SAA_URL +
+            "?t=" +
+            Date.now()
+        );
+
+        const dados =
+        await r.json();
+
+        if(dados){
+
+            banco =
+            normalizarBanco(
+                dados
+            );
+
+        }
+
+    }catch(err){
+
+        console.error(err);
+
+    }
+
+}
+
+/* ==========================
+SMN
+========================== */
+
+async function enviarSMN(texto){
+
+    try{
+
+        await fetch(
+            SMN_MSGS,
+            {
+
+                method:"POST",
+
+                headers:{
+                    "Content-Type":
+                    "application/json"
+                },
+
+                body:
+                JSON.stringify({
+
+                    uid:"sistema",
+
+                    nome:"SAA",
+
+                    cargo:"Avaliação",
+
+                    texto:texto,
+
+                    createdAt:
+                    Date.now(),
+
+                    reacoes:{}
+
+                })
+
+            }
+        );
+
+    }catch(err){
+
+        console.error(err);
+
+    }
+
+}
+
+/* ==========================
+VERIFICAÇÃO GERAL
+========================== */
+
+function todosAvaliados(){
+
+    const pessoas =
+
+    Object.keys(
+        banco.pessoas
+    );
+
+    if(
+        pessoas.length === 0
+    ) return false;
+
+    const ano =
+
+    banco.configuracoes
+    .anoAtual;
+
+    for(
+        const nome
+        of pessoas
+    ){
+
+        const possui =
+
+        Object.values(
+            banco.avaliacoes
+        ).some(av =>
+
+            av.nome === nome &&
+
+            av.ano === ano
+
+        );
+
+        if(!possui){
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+}
+
+/* ==========================
+AVISO SMN
+========================== */
+
+async function verificarConclusao(){
+
+    if(
+
+        todosAvaliados()
+
+    ){
+
+        await enviarSMN(
+
+            `🏆 Todos os membros foram avaliados em ${banco.configuracoes.anoAtual}. Consulte o SAA.`
+
+        );
+
+    }
+
+}
+
+/* ==========================
+DASHBOARD
+========================== */
+
+function dashboard(){
+
+    const pessoas =
+
+    Object.keys(
+        banco.pessoas || {}
+    ).length;
+
+    const avaliacoes =
+
+    Object.keys(
+        banco.avaliacoes || {}
+    ).length;
+
+    let media = 0;
+
+    const lista =
+
+    Object.values(
+        banco.avaliacoes || {}
+    );
+
+    if(lista.length){
+
+        media =
+
+        lista.reduce(
+            (
+                total,
+                item
+            ) =>
+
+                total +
+
+                Number(
+                    item.notaGeral
+                ),
+
+            0
+
+        ) /
+
+        lista.length;
+
+    }
+
+    document
+    .getElementById(
+        "conteudo"
+    )
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Dashboard
+
+    </div>
+
+    <div class="subtitulo">
+
+        Sistema de Avaliação Anual
+
+    </div>
+
+    <div class="cards">
+
+        <div class="card">
+
+            <h3>
+            👤 Pessoas
+            </h3>
+
+            <div class="valor">
+            ${pessoas}
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>
+            📋 Avaliações
+            </h3>
+
+            <div class="valor">
+            ${avaliacoes}
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>
+            📅 Ano
+            </h3>
+
+            <div class="valor">
+            ${banco.configuracoes.anoAtual}
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>
+            ⭐ Nota Média
+            </h3>
+
+            <div class="valor">
+            ${media.toFixed(1)}
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>
+            🏆 Classe Média
+            </h3>
+
+            <div class="valor">
+            ${classificar(media)}
+            </div>
+
+        </div>
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+START
+========================== */
+
+(async()=>{
+
+    await carregar();
+
+    dashboard();
+
+})();
+/* ==========================
+PESSOAS
+========================== */
+
+function pessoas(){
+
+    let lista = "";
+
+    Object.values(
+        banco.pessoas || {}
+    ).forEach(p => {
+
+        lista += `
+
+        <div class="item">
+
+            <b>${p.nome}</b>
+
+            <br>
+
+            Idade: ${p.idade}
+
+            <br>
+
+            Grupo: ${p.turma || "—"}
+
+            <br>
+
+            <small>
+
+                Criado:
+                ${p.criado || "—"}
+
+            </small>
+
+            <br><br>
+
+            <button
+            class="botao"
+            onclick="removerPessoa('${p.nome}')">
+
+                Remover
+
+            </button>
+
+        </div>
+
+        `;
+
+    });
+
+    document
+    .getElementById("conteudo")
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Pessoas
+
+    </div>
+
+    <div class="subtitulo">
+
+        Cadastro dos avaliados
+
+    </div>
+
+    <div class="form">
+
+        <input
+        id="nomePessoa"
+        placeholder="Nome">
+
+        <input
+        id="idadePessoa"
+        type="number"
+        placeholder="Idade">
+
+        <input
+        id="turmaPessoa"
+        placeholder="Grupo/Turma">
+
+        <button
+        class="botao"
+        onclick="cadastrarPessoa()">
+
+            Cadastrar
+
+        </button>
+
+    </div>
+
+    <div class="lista">
+
+        ${lista ||
+
+        '<div class="item">Nenhuma pessoa cadastrada.</div>'}
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+CADASTRAR
+========================== */
+
+async function cadastrarPessoa(){
+
+    const nome =
+
+        document
+        .getElementById(
+            "nomePessoa"
+        )
+        .value
+        .trim();
+
+    const idade =
+
+        Number(
+            document
+            .getElementById(
+                "idadePessoa"
+            )
+            .value
+        );
+
+    const turma =
+
+        document
+        .getElementById(
+            "turmaPessoa"
+        )
+        .value
+        .trim();
+
+    if(!nome){
+
+        alert(
+            "Digite o nome."
+        );
+
+        return;
+
+    }
+
+    if(!idade){
+
+        alert(
+            "Digite a idade."
+        );
+
+        return;
+
+    }
+
+    if(
+        banco.pessoas[nome]
+    ){
+
+        alert(
+            "Pessoa já cadastrada."
+        );
+
+        return;
+
+    }
+
+    banco.pessoas[nome] = {
+
+        nome:nome,
+
+        idade:idade,
+
+        turma:turma,
+
+        criado:agora()
+
+    };
+
+    await salvar();
+
+    msg(
+        `${nome} cadastrado.`
+    );
+
+    pessoas();
+
+}
+
+/* ==========================
+REMOVER
+========================== */
+
+async function removerPessoa(nome){
+
+    if(
+
+        !confirm(
+            `Remover ${nome}?`
+        )
+
+    ) return;
+
+    delete banco.pessoas[nome];
+
+    Object.keys(
+        banco.avaliacoes || {}
+    ).forEach(id => {
+
+        const av =
+        banco.avaliacoes[id];
+
+        if(
+            av.nome === nome
+        ){
+
+            delete banco
+            .avaliacoes[id];
+
+        }
+
+    });
+
+    await salvar();
+
+    pessoas();
+
+}
+
+/* ==========================
+MÉTODO GLOBAL
+========================== */
+
+window.pessoas =
+pessoas;
+
+window.cadastrarPessoa =
+cadastrarPessoa;
+
+window.removerPessoa =
+removerPessoa;
+/* ==========================
+AVALIAR
+========================== */
+
+function avaliar(){
+
+    const opcoes =
+
+    Object.keys(
+        banco.pessoas || {}
+    )
+    .map(nome =>
+
+        `<option>${nome}</option>`
+
+    )
+    .join("");
+
+    document
+    .getElementById("conteudo")
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Avaliação
+
+    </div>
+
+    <div class="subtitulo">
+
+        Registro das habilidades
+
+    </div>
+
+    <div class="form">
+
+        <select id="avNome">
+
+            ${opcoes}
+
+        </select>
+
+        <input
+        id="avAno"
+        value="${anoAtual()}">
+
+    </div>
+
+    <br>
+
+    <div class="cards">
+
+        <!-- FORÇA -->
+
+        <div class="card">
+
+            <h3>
+                💪 Força
+            </h3>
+
+            <input
+            id="forcaNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="forcaObjeto"
+            placeholder="Objeto">
+
+            <br><br>
+
+            <input
+            id="forcaRepeticoes"
+            type="number"
+            placeholder="Repetições">
+
+            <br><br>
+
+            <select id="forcaDificuldade">
+
+                <option>
+                Não teve
+                </option>
+
+                <option>
+                Teve pouca
+                </option>
+
+                <option>
+                Teve
+                </option>
+
+                <option>
+                Teve muita
+                </option>
+
+            </select>
+
+        </div>
+
+        <!-- VELOCIDADE -->
+
+        <div class="card">
+
+            <h3>
+                ⚡ Velocidade
+            </h3>
+
+            <input
+            id="velocidadeNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="velocidadeKm"
+            type="number"
+            placeholder="Km/h">
+
+            <br><br>
+
+            <input
+            id="velocidadePosicao"
+            type="number"
+            placeholder="Posição">
+
+        </div>
+
+        <!-- INTELIGÊNCIA -->
+
+        <div class="card">
+
+            <h3>
+                🧠 Inteligência
+            </h3>
+
+            <input
+            id="inteligenciaNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="inteligenciaAcertos"
+            type="number"
+            placeholder="Acertos Quiz">
+
+            <br><br>
+
+            <input
+            id="inteligenciaTatica"
+            placeholder="Pontos Estratégicos">
+
+        </div>
+
+        <!-- HABILIDADE -->
+
+        <div class="card">
+
+            <h3>
+                🎯 Habilidade
+            </h3>
+
+            <input
+            id="habilidadeNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="habilidadeAcertos"
+            type="number"
+            placeholder="Acertos">
+
+            <br><br>
+
+            <select id="habilidadeBrusco">
+
+                <option>
+                Sim
+                </option>
+
+                <option>
+                Não
+                </option>
+
+            </select>
+
+        </div>
+
+        <!-- AGILIDADE -->
+
+        <div class="card">
+
+            <h3>
+                🤸 Agilidade
+            </h3>
+
+            <input
+            id="agilidadeNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="agilidadeReposicao"
+            placeholder="Reposicionamento">
+
+            <br><br>
+
+            <input
+            id="agilidadeContra"
+            placeholder="Contra-ataque">
+
+        </div>
+
+        <!-- MEMÓRIA -->
+
+        <div class="card">
+
+            <h3>
+                👁 Memória
+            </h3>
+
+            <input
+            id="memoriaNota"
+            type="number"
+            min="0"
+            max="10"
+            placeholder="Nota">
+
+            <br><br>
+
+            <input
+            id="memoriaComandos"
+            type="number"
+            placeholder="Comandos">
+
+            <br><br>
+
+            <input
+            id="memoriaAcertos"
+            type="number"
+            placeholder="Acertos">
+
+        </div>
+
+    </div>
+
+    <br>
+
+    <button
+    class="botao"
+    onclick="salvarAvaliacao()">
+
+        💾 Salvar Avaliação
+
+    </button>
+
+    `;
+
+}
+
+/* ==========================
+SALVAR AVALIAÇÃO
+========================== */
+
+async function salvarAvaliacao(){
+
+    const nome =
+    document.getElementById(
+        "avNome"
+    ).value;
+
+    const ano =
+    document.getElementById(
+        "avAno"
+    ).value;
+
+    const av = {
+
+        nome,
+
+        ano,
+
+        data:agora(),
+
+        forca:
+        Number(
+            document.getElementById("forcaNota").value
+        ),
+
+        velocidade:
+        Number(
+            document.getElementById("velocidadeNota").value
+        ),
+
+        inteligencia:
+        Number(
+            document.getElementById("inteligenciaNota").value
+        ),
+
+        habilidade:
+        Number(
+            document.getElementById("habilidadeNota").value
+        ),
+
+        agilidade:
+        Number(
+            document.getElementById("agilidadeNota").value
+        ),
+
+        memoria:
+        Number(
+            document.getElementById("memoriaNota").value
+        ),
+
+        detalhes:{
+
+            forca:{
+                objeto:
+                document.getElementById("forcaObjeto").value,
+
+                repeticoes:
+                document.getElementById("forcaRepeticoes").value,
+
+                dificuldade:
+                document.getElementById("forcaDificuldade").value
+            },
+
+            velocidade:{
+                kmh:
+                document.getElementById("velocidadeKm").value,
+
+                posicao:
+                document.getElementById("velocidadePosicao").value
+            },
+
+            inteligencia:{
+                quiz:
+                document.getElementById("inteligenciaAcertos").value,
+
+                tatica:
+                document.getElementById("inteligenciaTatica").value
+            },
+
+            habilidade:{
+                acertos:
+                document.getElementById("habilidadeAcertos").value,
+
+                brusco:
+                document.getElementById("habilidadeBrusco").value
+            },
+
+            agilidade:{
+                reposicao:
+                document.getElementById("agilidadeReposicao").value,
+
+                contra:
+                document.getElementById("agilidadeContra").value
+            },
+
+            memoria:{
+                comandos:
+                document.getElementById("memoriaComandos").value,
+
+                acertos:
+                document.getElementById("memoriaAcertos").value
+            }
+
+        }
+
+    };
+
+    av.notaGeral =
+    calcularNota(av);
+
+    av.classificacao =
+    classificar(
+        av.notaGeral
+    );
+
+    const id =
+
+    "av_" +
+    Date.now();
+
+    banco.avaliacoes[id] = av;
+
+    await salvar();
+
+    await verificarConclusao();
+
+    msg(
+        `Avaliação salva para ${nome}.`
+    );
+
+    dashboard();
+
+}
+/* ==========================
+MÉDIAS
+========================== */
+
+function medias(){
+
+    const opcoes =
+
+    Object.keys(
+        banco.pessoas || {}
+    )
+    .map(nome =>
+
+        `<option>${nome}</option>`
+
+    )
+    .join("");
+
+    document
+    .getElementById("conteudo")
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Médias
+
+    </div>
+
+    <div class="form">
+
+        <select id="mediaPessoa">
+
+            ${opcoes}
+
+        </select>
+
+        <button
+        class="botao"
+        onclick="mostrarMediaPessoa()">
+
+            Média da Pessoa
+
+        </button>
+
+    </div>
+
+    <br>
+
+    <div id="resultadoMedia">
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+MÉDIA DA PESSOA
+========================== */
+
+function mostrarMediaPessoa(){
+
+    const nome =
+
+    document
+    .getElementById(
+        "mediaPessoa"
+    )
+    .value;
+
+    const lista =
+
+    Object.values(
+        banco.avaliacoes || {}
+    )
+    .filter(av =>
+
+        av.nome === nome
+
+    );
+
+    if(!lista.length){
+
+        document
+        .getElementById(
+            "resultadoMedia"
+        )
+        .innerHTML =
+        `<div class="item">
+        Sem avaliações.
+        </div>`;
+
+        return;
+
+    }
+
+    let totalForca = 0;
+    let totalVelocidade = 0;
+    let totalInteligencia = 0;
+    let totalHabilidade = 0;
+    let totalAgilidade = 0;
+    let totalMemoria = 0;
+    let totalGeral = 0;
+
+    lista.forEach(av=>{
+
+        totalForca += av.forca || 0;
+
+        totalVelocidade +=
+        av.velocidade || 0;
+
+        totalInteligencia +=
+        av.inteligencia || 0;
+
+        totalHabilidade +=
+        av.habilidade || 0;
+
+        totalAgilidade +=
+        av.agilidade || 0;
+
+        totalMemoria +=
+        av.memoria || 0;
+
+        totalGeral +=
+        av.notaGeral || 0;
+
+    });
+
+    const qtd =
+    lista.length;
+
+    const media = {
+
+        forca:
+        (
+            totalForca/qtd
+        ).toFixed(2),
+
+        velocidade:
+        (
+            totalVelocidade/qtd
+        ).toFixed(2),
+
+        inteligencia:
+        (
+            totalInteligencia/qtd
+        ).toFixed(2),
+
+        habilidade:
+        (
+            totalHabilidade/qtd
+        ).toFixed(2),
+
+        agilidade:
+        (
+            totalAgilidade/qtd
+        ).toFixed(2),
+
+        memoria:
+        (
+            totalMemoria/qtd
+        ).toFixed(2),
+
+        geral:
+        (
+            totalGeral/qtd
+        ).toFixed(2)
+
+    };
+
+    document
+    .getElementById(
+        "resultadoMedia"
+    )
+    .innerHTML = `
+
+    <div class="card">
+
+        <h3>
+            👤 ${nome}
+        </h3>
+
+        Força:
+        ${media.forca}
+
+        <br>
+
+        Velocidade:
+        ${media.velocidade}
+
+        <br>
+
+        Inteligência:
+        ${media.inteligencia}
+
+        <br>
+
+        Habilidade:
+        ${media.habilidade}
+
+        <br>
+
+        Agilidade:
+        ${media.agilidade}
+
+        <br>
+
+        Memória:
+        ${media.memoria}
+
+        <br><br>
+
+        <b>
+        Nota Geral:
+        ${media.geral}
+        </b>
+
+        <br>
+
+        Classificação:
+        ${classificar(media.geral)}
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+RANKING
+========================== */
+
+function ranking(){
+
+    let ranking = [];
+
+    Object.keys(
+        banco.pessoas || {}
+    )
+    .forEach(nome=>{
+
+        const avals =
+
+        Object.values(
+            banco.avaliacoes || {}
+        )
+        .filter(av =>
+
+            av.nome === nome
+
+        );
+
+        if(!avals.length)
+            return;
+
+        const media =
+
+        avals.reduce(
+            (
+                total,
+                av
+            ) =>
+
+                total +
+
+                Number(
+                    av.notaGeral || 0
+                ),
+
+            0
+
+        )
+
+        /
+
+        avals.length;
+
+        ranking.push({
+
+            nome,
+
+            nota:
+            media
+
+        });
+
+    });
+
+    ranking.sort(
+        (
+            a,
+            b
+        ) =>
+        b.nota - a.nota
+    );
+
+    let html = "";
+
+    ranking.forEach(
+        (
+            pessoa,
+            index
+        )=>{
+
+        html += `
+
+        <div class="item">
+
+            <b>
+
+                #${index+1}
+
+                ${pessoa.nome}
+
+            </b>
+
+            <br>
+
+            Nota:
+
+            ${pessoa.nota.toFixed(2)}
+
+            <br>
+
+            Classe:
+
+            ${classificar(
+                pessoa.nota
+            )}
+
+        </div>
+
+        `;
+
+    });
+
+    document
+    .getElementById(
+        "conteudo"
+    )
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Ranking
+
+    </div>
+
+    <div class="subtitulo">
+
+        Maiores notas gerais
+
+    </div>
+
+    <div class="lista">
+
+        ${html ||
+
+        `<div class="item">
+        Sem avaliações.
+        </div>`}
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+GLOBAL
+========================== */
+
+window.medias =
+medias;
+
+window.mostrarMediaPessoa =
+mostrarMediaPessoa;
+
+window.ranking =
+ranking;
+/* ==========================
+HISTÓRICO
+========================== */
+
+function historico(){
+
+    const lista =
+
+    Object.values(
+        banco.avaliacoes || {}
+    )
+
+    .sort(
+        (a,b)=>
+
+        String(b.data)
+        .localeCompare(
+            String(a.data)
+        )
+    );
+
+    let html = "";
+
+    lista.forEach(av=>{
+
+        html += `
+
+        <div class="item">
+
+            <b>
+
+                👤 ${av.nome}
+
+            </b>
+
+            <br>
+
+            📅 ${av.ano}
+
+            <br>
+
+            ⭐ Nota Geral:
+
+            ${av.notaGeral}
+
+            <br>
+
+            🏷 Classe:
+
+            ${av.classificacao}
+
+            <br><br>
+
+            💪 ${av.forca}
+
+            |
+
+            ⚡ ${av.velocidade}
+
+            |
+
+            🧠 ${av.inteligencia}
+
+            |
+
+            🎯 ${av.habilidade}
+
+            |
+
+            🤸 ${av.agilidade}
+
+            |
+
+            👁 ${av.memoria}
+
+            <small>
+
+                ${av.data}
+
+            </small>
+
+        </div>
+
+        `;
+
+    });
+
+    document
+    .getElementById(
+        "conteudo"
+    )
+    .innerHTML = `
+
+    <div class="titulo">
+
+        Histórico
+
+    </div>
+
+    <div class="subtitulo">
+
+        Todas as avaliações registradas
+
+    </div>
+
+    <div class="lista">
+
+        ${html ||
+
+        `<div class="item">
+            Nenhuma avaliação.
+        </div>`}
+
+    </div>
+
+    `;
+
+}
+
+/* ==========================
+VERIFICAR AVALIAÇÃO
+========================== */
+
+function avaliadosAnoAtual(){
+
+    const ano =
+
+    banco.configuracoes
+    ?.anoAtual ||
+
+    anoAtual();
+
+    return Object.values(
+
+        banco.avaliacoes || {}
+
+    ).filter(
+
+        av=>String(av.ano) ===
+        String(ano)
+
+    );
+
+}
+
+/* ==========================
+TODOS AVALIADOS
+========================== */
+
+function todosAvaliadosAno(){
+
+    const pessoas =
+
+    Object.keys(
+        banco.pessoas || {}
+    );
+
+    const avaliados =
+
+    avaliadosAnoAtual();
+
+    if(
+        pessoas.length === 0
+    ){
+        return false;
+    }
+
+    return pessoas.every(
+
+        nome =>
+
+        avaliados.some(
+
+            av =>
+
+            av.nome === nome
+
+        )
+
+    );
+
+}
+
+/* ==========================
+TOP 3
+========================== */
+
+function top3Ano(){
+
+    const avaliacoes =
+
+    avaliadosAnoAtual();
+
+    return avaliacoes
+
+    .sort(
+        (a,b)=>
+        b.notaGeral -
+        a.notaGeral
+    )
+
+    .slice(0,3);
+
+}
+
+/* ==========================
+SMN
+========================== */
+
+async function anunciarConclusao(){
+
+    if(
+
+        !todosAvaliadosAno()
+
+    ){
+
+        return;
+
+    }
+
+    const ano =
+
+    banco.configuracoes
+    ?.anoAtual ||
+
+    anoAtual();
+
+    const ranking =
+    top3Ano();
+
+    let texto =
+
+`🏆 Todos os membros foram avaliados em ${ano}
+
+🥇 ${ranking[0]?.nome || "-"}
+🥈 ${ranking[1]?.nome || "-"}
+🥉 ${ranking[2]?.nome || "-"}
+
+Consulte o SAA para ver os resultados completos.`;
+
+    await enviarSMN(
+        texto
+    );
+
+}
+
+/* ==========================
+SUBSTITUIR SALVAR
+========================== */
+
+const salvarOriginal =
+
+salvarAvaliacao;
+
+salvarAvaliacao =
+
+async function(){
+
+    await salvarOriginal();
+
+    await anunciarConclusao();
+
+};
+
+/* ==========================
+EXPORTAR
+========================== */
+
+window.historico =
+historico;
+
+window.enviarSMN =
+enviarSMN;
+
+/* ==========================
+RENDER EXTRA
+========================== */
+
+setTimeout(()=>{
+
+    dashboard();
+
+},500);
+</script>
