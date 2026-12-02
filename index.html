@@ -474,7 +474,8 @@ RESPONSIVO
 /* ==========================
 FIREBASE
 ========================== */
-
+const NEXUS_URL = DB + "/nexus/eventos.json";
+const SISTEMA = "saa";
 const DB =
 "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 
@@ -536,6 +537,34 @@ function agora(){
     return new Date()
     .toLocaleString(
         "pt-BR"
+    );
+
+}
+async function eventoNexus(
+    tipo,
+    dados = {}
+){
+
+    await fetch(
+        NEXUS_URL,
+        {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body:JSON.stringify({
+
+                tipo,
+
+                origem:SISTEMA,
+
+                timestamp:Date.now(),
+
+                dados
+
+            })
+
+        }
     );
 
 }
@@ -1519,6 +1548,7 @@ SALVAR AVALIAÇÃO
 ========================== */
 
 async function salvarAvaliacao(){
+    
 
     const nome =
     document.getElementById(
@@ -1651,9 +1681,31 @@ async function salvarAvaliacao(){
     dashboard();
 
 }
-/* ==========================
-MÉDIAS
-========================== */
+await eventoNexus(
+
+    "avaliacao",
+
+    {
+
+        nome,
+
+        forca,
+
+        velocidade,
+
+        inteligencia,
+
+        habilidade,
+
+        agilidade,
+
+        memoria,
+
+        notaGeral
+
+    }
+
+);
 
 function medias(){
 
@@ -2281,6 +2333,7 @@ Consulte o SAA para ver os resultados completos.`;
 /* ==========================
 SUBSTITUIR SALVAR
 ========================== */
+
 
 const salvarOriginal =
 
