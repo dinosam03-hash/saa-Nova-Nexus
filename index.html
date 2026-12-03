@@ -137,21 +137,47 @@ function normalizarBanco(raw) {
 
 async function eventoNexus(tipo, dados = {}) {
   try {
-    await fetch(NEXUS_URL, {
+    const r = await fetch(NEXUS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         tipo,
-        origem: SISTEMA,
+        origem: SISTEMA, // "saa"
         timestamp: Date.now(),
         dados
       })
     });
+
+    if (!r.ok) {
+      const t = await r.text();
+      console.error("eventoNexus HTTP", r.status, t);
+      msg("Falha ao enviar evento Nexus: " + r.status);
+      return false;
+    }
+
+    // opcional: contar eventos
+    try {
+      await fetch(DB + "/nexus/estatisticas/eventosTotal.json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          // se quiser só marcar atividade, pode mandar Date.now()
+          // o ideal é ler +1, mas PUT simples evita race por enquanto
+          (await (await fetch(DB + "/nexus/estatisticas/eventosTotal.json")).json() || 0) + 1
+        )
+      });
+    } catch (e) {
+      console.warn("não atualizou eventosTotal", e);
+    }
+
+    console.log("eventoNexus OK:", tipo);
+    return true;
   } catch (err) {
     console.error("eventoNexus:", err);
+    msg("Erro de rede no evento Nexus.");
+    return false;
   }
 }
-
 async function enviarSMN(texto) {
   try {
     await fetch(SMN_MSGS, {
@@ -265,6 +291,7 @@ async function cadastrarPessoa() {
   const idade = Number(document.getElementById("idadePessoa").value);
   const turma = document.getElementById("turmaPessoa").value.trim();
 
+
   if (!nome) return alert("Digite o nome.");
   if (!idade) return alert("Digite a idade.");
   if (banco.pessoas[nome]) return alert("Pessoa já cadastrada.");
@@ -276,6 +303,8 @@ async function cadastrarPessoa() {
   pessoas();
 }
 
+await salvar();
+await eventoNexus("pessoa_nova", { nome, idade, turma });
 async function removerPessoa(nome) {
   if (!confirm("Remover " + nome + "?")) return;
   delete banco.pessoas[nome];
@@ -365,6 +394,19 @@ async function salvarAvaliacao() {
   const nome = document.getElementById("avNome")?.value;
   const ano = document.getElementById("avAno")?.value || anoAtual();
   if (!nome) return alert("Selecione uma pessoa.");
+
+await salvar();
+await eventoNexus("avaliacao", {
+  nome: av.nome,
+  forca: av.forca,
+  velocidade: av.velocidade,
+  inteligencia: av.inteligencia,
+  habilidade: av.habilidade,
+  agilidade: av.agilidade,
+  memoria: av.memoria,
+  notaGeral: av.notaGeral,
+  ano: av.ano
+});
 
   const av = {
     nome,
