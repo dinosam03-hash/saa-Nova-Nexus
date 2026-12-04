@@ -64,6 +64,8 @@ const SAA_URL = DB + "/saa.json";
 const SMN_MSGS = DB + "/smn/canais/sistema/msgs.json";
 const NEXUS_URL = DB + "/nexus/eventos.json";
 const SISTEMA = "saa";
+const FOCOS_URL = DB + "/nexus/integracoes/saa_ste/focos";
+
 
 let banco = {
   pessoas: {},
@@ -121,6 +123,59 @@ function normalizarBanco(raw) {
       ativo: true
     }
   };
+}
+
+// nota <= 4 = foco de treino (pode mudar)
+function detectarFracos(av) {
+  const attrs = [
+    ["forca", av.forca],
+    ["velocidade", av.velocidade],
+    ["inteligencia", av.inteligencia],
+    ["habilidade", av.habilidade],
+    ["agilidade", av.agilidade],
+    ["memoria", av.memoria]
+  ];
+
+  return attrs
+    .filter(function (a) { return Number(a[1]) <= 4; })
+    .map(function (a) {
+      return { atributo: a[0], nota: Number(a[1]) || 0 };
+    })
+    .sort(function (a, b) { return a.nota - b.nota; });
+}
+
+async function enviarFocosParaSTE(av) {
+  const fracos = detectarFracos(av);
+
+  // se não foi mal em nada, limpa foco antigo
+  const payload = {
+    atualizado: Date.now(),
+    ano: av.ano,
+    notaGeral: av.notaGeral,
+    classificacao: av.classificacao,
+    fracos: fracos
+  };
+
+  const nomeKey = encodeURIComponent(av.nome);
+  const r = await fetch(FOCOS_URL + "/" + nomeKey + ".json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (!r.ok) {
+    console.error("Falha ao enviar focos STE", r.status);
+    return false;
+  }
+
+  // evento no HUB
+  await eventoNexus("foco_treino", {
+    nome: av.nome,
+    fracos: fracos.map(function (f) { return f.atributo; }),
+    notaGeral: av.notaGeral
+  });
+
+  return true;
 }
 
 async function eventoNexus(tipo, dados) {
@@ -387,6 +442,21 @@ async function salvarAvaliacao() {
   banco.avaliacoes[id] = av;
 
   await salvar();
+
+await eventoNexus("avaliacao", {
+  nome: av.nome,
+  forca: av.forca,
+  velocidade: av.velocidade,
+  inteligencia: av.inteligencia,
+  habilidade: av.habilidade,
+  agilidade: av.agilidade,
+  memoria: av.memoria,
+  notaGeral: av.notaGeral,
+  classificacao: av.classificacao,
+  ano: av.ano
+});
+await enviarFocosParaSTE(av);  // <-- integração STE
+await anunciarConclusao();
 
   // DENTRO da função async — nunca solto no script
   await eventoNexus("avaliacao", {
