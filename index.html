@@ -52,7 +52,6 @@ input,select{background:#0f172a;color:white;border:1px solid #334155;padding:12p
       <button onclick="historico()">📜 Histórico</button>
     </div>
   </aside>
-
   <main class="main">
     <div id="conteudo"></div>
     <div id="msg"></div>
@@ -60,19 +59,11 @@ input,select{background:#0f172a;color:white;border:1px solid #334155;padding:12p
 </div>
 
 <script>
-/* ==========================
-FIREBASE — DB primeiro
-========================== */
 const DB = "https://nova-nexus-smn-default-rtdb.firebaseio.com";
 const SAA_URL = DB + "/saa.json";
 const SMN_MSGS = DB + "/smn/canais/sistema/msgs.json";
 const NEXUS_URL = DB + "/nexus/eventos.json";
 const SISTEMA = "saa";
-
-const ATRIBUTOS = [
-  "forca", "velocidade", "inteligencia",
-  "habilidade", "agilidade", "memoria"
-];
 
 let banco = {
   pessoas: {},
@@ -83,9 +74,6 @@ let banco = {
   }
 };
 
-/* ==========================
-UTIL
-========================== */
 function agora() {
   return new Date().toLocaleString("pt-BR");
 }
@@ -135,49 +123,30 @@ function normalizarBanco(raw) {
   };
 }
 
-async function eventoNexus(tipo, dados = {}) {
+async function eventoNexus(tipo, dados) {
   try {
     const r = await fetch(NEXUS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tipo,
-        origem: SISTEMA, // "saa"
+        tipo: tipo,
+        origem: SISTEMA,
         timestamp: Date.now(),
-        dados
+        dados: dados || {}
       })
     });
-
     if (!r.ok) {
-      const t = await r.text();
-      console.error("eventoNexus HTTP", r.status, t);
-      msg("Falha ao enviar evento Nexus: " + r.status);
+      console.error("eventoNexus HTTP", r.status, await r.text());
       return false;
     }
-
-    // opcional: contar eventos
-    try {
-      await fetch(DB + "/nexus/estatisticas/eventosTotal.json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          // se quiser só marcar atividade, pode mandar Date.now()
-          // o ideal é ler +1, mas PUT simples evita race por enquanto
-          (await (await fetch(DB + "/nexus/estatisticas/eventosTotal.json")).json() || 0) + 1
-        )
-      });
-    } catch (e) {
-      console.warn("não atualizou eventosTotal", e);
-    }
-
     console.log("eventoNexus OK:", tipo);
     return true;
   } catch (err) {
     console.error("eventoNexus:", err);
-    msg("Erro de rede no evento Nexus.");
     return false;
   }
 }
+
 async function enviarSMN(texto) {
   try {
     await fetch(SMN_MSGS, {
@@ -232,184 +201,148 @@ async function carregar() {
   }
 }
 
-/* ==========================
-DASHBOARD
-========================== */
 function dashboard() {
   banco = normalizarBanco(banco);
-  const pessoas = Object.keys(banco.pessoas).length;
-  const avaliacoes = Object.keys(banco.avaliacoes).length;
+  const pessoasQtd = Object.keys(banco.pessoas).length;
+  const avaliacoesQtd = Object.keys(banco.avaliacoes).length;
   const lista = Object.values(banco.avaliacoes);
   let media = 0;
   if (lista.length) {
-    media = lista.reduce((t, item) => t + Number(item.notaGeral || 0), 0) / lista.length;
+    media = lista.reduce(function (t, item) {
+      return t + Number(item.notaGeral || 0);
+    }, 0) / lista.length;
   }
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Dashboard</div>
-    <div class="subtitulo">Sistema de Avaliação Anual da Nova Nexus</div>
-    <div class="cards">
-      <div class="card"><h3>👤 Pessoas</h3><div class="valor">${pessoas}</div></div>
-      <div class="card"><h3>📋 Avaliações</h3><div class="valor">${avaliacoes}</div></div>
-      <div class="card"><h3>📅 Ano</h3><div class="valor">${banco.configuracoes.anoAtual}</div></div>
-      <div class="card"><h3>⭐ Nota Média</h3><div class="valor">${lista.length ? media.toFixed(1) : "—"}</div></div>
-      <div class="card"><h3>🏆 Classe Média</h3><div class="valor">${lista.length ? classificar(media) : "—"}</div></div>
-    </div>`;
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Dashboard</div>' +
+    '<div class="subtitulo">Sistema de Avaliação Anual da Nova Nexus</div>' +
+    '<div class="cards">' +
+      '<div class="card"><h3>👤 Pessoas</h3><div class="valor">' + pessoasQtd + '</div></div>' +
+      '<div class="card"><h3>📋 Avaliações</h3><div class="valor">' + avaliacoesQtd + '</div></div>' +
+      '<div class="card"><h3>📅 Ano</h3><div class="valor">' + banco.configuracoes.anoAtual + '</div></div>' +
+      '<div class="card"><h3>⭐ Nota Média</h3><div class="valor">' + (lista.length ? media.toFixed(1) : "—") + '</div></div>' +
+      '<div class="card"><h3>🏆 Classe Média</h3><div class="valor">' + (lista.length ? classificar(media) : "—") + '</div></div>' +
+    '</div>';
 }
 
-/* ==========================
-PESSOAS
-========================== */
 function pessoas() {
   banco = normalizarBanco(banco);
-  let lista = "";
-  Object.values(banco.pessoas).forEach(p => {
-    lista += `
-      <div class="item">
-        <b>${p.nome}</b><br>
-        Idade: ${p.idade}<br>
-        Grupo: ${p.turma || "—"}
-        <small>Criado: ${p.criado || "—"}</small><br><br>
-        <button class="botao red" onclick="removerPessoa('${esc(p.nome)}')">Remover</button>
-      </div>`;
+  var lista = "";
+  Object.values(banco.pessoas).forEach(function (p) {
+    lista +=
+      '<div class="item">' +
+        '<b>' + p.nome + '</b><br>' +
+        'Idade: ' + p.idade + '<br>' +
+        'Grupo: ' + (p.turma || "—") +
+        '<small>Criado: ' + (p.criado || "—") + '</small><br><br>' +
+        '<button class="botao red" onclick="removerPessoa(\'' + esc(p.nome) + '\')">Remover</button>' +
+      '</div>';
   });
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Pessoas</div>
-    <div class="subtitulo">Cadastro dos avaliados</div>
-    <div class="form">
-      <input id="nomePessoa" placeholder="Nome">
-      <input id="idadePessoa" type="number" placeholder="Idade">
-      <input id="turmaPessoa" placeholder="Grupo/Turma">
-      <button class="botao" onclick="cadastrarPessoa()">Cadastrar</button>
-    </div>
-    <div class="lista">${lista || '<div class="item">Nenhuma pessoa cadastrada.</div>'}</div>`;
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Pessoas</div>' +
+    '<div class="subtitulo">Cadastro dos avaliados</div>' +
+    '<div class="form">' +
+      '<input id="nomePessoa" placeholder="Nome">' +
+      '<input id="idadePessoa" type="number" placeholder="Idade">' +
+      '<input id="turmaPessoa" placeholder="Grupo/Turma">' +
+      '<button class="botao" onclick="cadastrarPessoa()">Cadastrar</button>' +
+    '</div>' +
+    '<div class="lista">' + (lista || '<div class="item">Nenhuma pessoa cadastrada.</div>') + '</div>';
 }
 
 async function cadastrarPessoa() {
-  const nome = document.getElementById("nomePessoa").value.trim();
-  const idade = Number(document.getElementById("idadePessoa").value);
-  const turma = document.getElementById("turmaPessoa").value.trim();
-
+  var nome = document.getElementById("nomePessoa").value.trim();
+  var idade = Number(document.getElementById("idadePessoa").value);
+  var turma = document.getElementById("turmaPessoa").value.trim();
 
   if (!nome) return alert("Digite o nome.");
   if (!idade) return alert("Digite a idade.");
   if (banco.pessoas[nome]) return alert("Pessoa já cadastrada.");
 
-  banco.pessoas[nome] = { nome, idade, turma, criado: agora() };
+  banco.pessoas[nome] = { nome: nome, idade: idade, turma: turma, criado: agora() };
   await salvar();
-  await eventoNexus("pessoa_nova", { nome, idade, turma });
+  await eventoNexus("pessoa_nova", { nome: nome, idade: idade, turma: turma });
   msg(nome + " cadastrado.");
   pessoas();
 }
 
-await salvar();
-await eventoNexus("pessoa_nova", { nome, idade, turma });
 async function removerPessoa(nome) {
   if (!confirm("Remover " + nome + "?")) return;
   delete banco.pessoas[nome];
-  Object.keys(banco.avaliacoes || {}).forEach(id => {
-    if (banco.avaliacoes[id]?.nome === nome) delete banco.avaliacoes[id];
+  Object.keys(banco.avaliacoes || {}).forEach(function (id) {
+    if (banco.avaliacoes[id] && banco.avaliacoes[id].nome === nome) {
+      delete banco.avaliacoes[id];
+    }
   });
   await salvar();
   pessoas();
 }
 
-/* ==========================
-AVALIAR
-========================== */
 function avaliar() {
-  const opcoes = Object.keys(banco.pessoas || {})
-    .map(n => `<option>${n}</option>`)
-    .join("");
-
-  if (!opcoes) {
-    document.getElementById("conteudo").innerHTML = `
-      <div class="titulo">Avaliação</div>
-      <div class="item">Cadastre pessoas antes de avaliar.</div>
-      <br><button class="botao" onclick="pessoas()">Ir para Pessoas</button>`;
+  var nomes = Object.keys(banco.pessoas || {});
+  if (!nomes.length) {
+    document.getElementById("conteudo").innerHTML =
+      '<div class="titulo">Avaliação</div>' +
+      '<div class="item">Cadastre pessoas antes de avaliar.</div><br>' +
+      '<button class="botao" onclick="pessoas()">Ir para Pessoas</button>';
     return;
   }
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Avaliação</div>
-    <div class="subtitulo">Registro das habilidades</div>
-    <div class="form">
-      <select id="avNome">${opcoes}</select>
-      <input id="avAno" value="${anoAtual()}" placeholder="Ano">
-    </div>
-    <br>
-    <div class="cards">
-      <div class="card">
-        <h3>💪 Força</h3>
-        <input id="forcaNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="forcaObjeto" placeholder="Objeto">
-        <input id="forcaRepeticoes" type="number" placeholder="Repetições">
-        <select id="forcaDificuldade">
-          <option>Não teve</option>
-          <option>Teve pouca</option>
-          <option>Teve</option>
-          <option>Teve muita</option>
-        </select>
-      </div>
-      <div class="card">
-        <h3>⚡ Velocidade</h3>
-        <input id="velocidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="velocidadeKm" type="number" placeholder="Km/h">
-        <input id="velocidadePosicao" type="number" placeholder="Posição">
-      </div>
-      <div class="card">
-        <h3>🧠 Inteligência</h3>
-        <input id="inteligenciaNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="inteligenciaAcertos" type="number" placeholder="Acertos Quiz">
-        <input id="inteligenciaTatica" placeholder="Pontos Estratégicos">
-      </div>
-      <div class="card">
-        <h3>🎯 Habilidade</h3>
-        <input id="habilidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="habilidadeAcertos" type="number" placeholder="Acertos">
-        <select id="habilidadeBrusco">
-          <option>Não</option>
-          <option>Sim</option>
-        </select>
-      </div>
-      <div class="card">
-        <h3>🤸 Agilidade</h3>
-        <input id="agilidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="agilidadeReposicao" placeholder="Reposicionamento">
-        <input id="agilidadeContra" placeholder="Contra-ataque">
-      </div>
-      <div class="card">
-        <h3>👁 Memória</h3>
-        <input id="memoriaNota" type="number" min="0" max="10" placeholder="Nota 0-10">
-        <input id="memoriaComandos" type="number" placeholder="Comandos">
-        <input id="memoriaAcertos" type="number" placeholder="Acertos">
-      </div>
-    </div>
-    <br>
-    <button class="botao" onclick="salvarAvaliacao()">💾 Salvar Avaliação</button>`;
+  var opcoes = nomes.map(function (n) {
+    return '<option>' + n + '</option>';
+  }).join("");
+
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Avaliação</div>' +
+    '<div class="subtitulo">Registro das habilidades</div>' +
+    '<div class="form">' +
+      '<select id="avNome">' + opcoes + '</select>' +
+      '<input id="avAno" value="' + anoAtual() + '" placeholder="Ano">' +
+    '</div><br>' +
+    '<div class="cards">' +
+      '<div class="card"><h3>💪 Força</h3>' +
+        '<input id="forcaNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="forcaObjeto" placeholder="Objeto">' +
+        '<input id="forcaRepeticoes" type="number" placeholder="Repetições">' +
+        '<select id="forcaDificuldade"><option>Não teve</option><option>Teve pouca</option><option>Teve</option><option>Teve muita</option></select>' +
+      '</div>' +
+      '<div class="card"><h3>⚡ Velocidade</h3>' +
+        '<input id="velocidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="velocidadeKm" type="number" placeholder="Km/h">' +
+        '<input id="velocidadePosicao" type="number" placeholder="Posição">' +
+      '</div>' +
+      '<div class="card"><h3>🧠 Inteligência</h3>' +
+        '<input id="inteligenciaNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="inteligenciaAcertos" type="number" placeholder="Acertos Quiz">' +
+        '<input id="inteligenciaTatica" placeholder="Pontos Estratégicos">' +
+      '</div>' +
+      '<div class="card"><h3>🎯 Habilidade</h3>' +
+        '<input id="habilidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="habilidadeAcertos" type="number" placeholder="Acertos">' +
+        '<select id="habilidadeBrusco"><option>Não</option><option>Sim</option></select>' +
+      '</div>' +
+      '<div class="card"><h3>🤸 Agilidade</h3>' +
+        '<input id="agilidadeNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="agilidadeReposicao" placeholder="Reposicionamento">' +
+        '<input id="agilidadeContra" placeholder="Contra-ataque">' +
+      '</div>' +
+      '<div class="card"><h3>👁 Memória</h3>' +
+        '<input id="memoriaNota" type="number" min="0" max="10" placeholder="Nota 0-10">' +
+        '<input id="memoriaComandos" type="number" placeholder="Comandos">' +
+        '<input id="memoriaAcertos" type="number" placeholder="Acertos">' +
+      '</div>' +
+    '</div><br>' +
+    '<button class="botao" onclick="salvarAvaliacao()">💾 Salvar Avaliação</button>';
 }
 
 async function salvarAvaliacao() {
-  const nome = document.getElementById("avNome")?.value;
-  const ano = document.getElementById("avAno")?.value || anoAtual();
+  var nome = document.getElementById("avNome") && document.getElementById("avNome").value;
+  var ano = (document.getElementById("avAno") && document.getElementById("avAno").value) || anoAtual();
   if (!nome) return alert("Selecione uma pessoa.");
 
-await salvar();
-await eventoNexus("avaliacao", {
-  nome: av.nome,
-  forca: av.forca,
-  velocidade: av.velocidade,
-  inteligencia: av.inteligencia,
-  habilidade: av.habilidade,
-  agilidade: av.agilidade,
-  memoria: av.memoria,
-  notaGeral: av.notaGeral,
-  ano: av.ano
-});
-
-  const av = {
-    nome,
+  var av = {
+    nome: nome,
     ano: String(ano),
     data: agora(),
     forca: Number(document.getElementById("forcaNota").value) || 0,
@@ -450,12 +383,12 @@ await eventoNexus("avaliacao", {
   av.notaGeral = calcularNota(av);
   av.classificacao = classificar(av.notaGeral);
 
-  const id = "av_" + Date.now();
+  var id = "av_" + Date.now();
   banco.avaliacoes[id] = av;
 
   await salvar();
 
-  // evento dentro da função (não solto no script)
+  // DENTRO da função async — nunca solto no script
   await eventoNexus("avaliacao", {
     nome: av.nome,
     forca: av.forca,
@@ -474,37 +407,33 @@ await eventoNexus("avaliacao", {
   dashboard();
 }
 
-/* ==========================
-MÉDIAS
-========================== */
 function medias() {
-  const opcoes = Object.keys(banco.pessoas || {})
-    .map(n => `<option>${n}</option>`)
-    .join("");
+  var opcoes = Object.keys(banco.pessoas || {}).map(function (n) {
+    return '<option>' + n + '</option>';
+  }).join("");
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Médias</div>
-    <div class="subtitulo">Média histórica por pessoa</div>
-    <div class="form">
-      <select id="mediaPessoa">${opcoes}</select>
-      <button class="botao" onclick="mostrarMediaPessoa()">Média da Pessoa</button>
-    </div>
-    <br>
-    <div id="resultadoMedia"></div>`;
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Médias</div>' +
+    '<div class="subtitulo">Média histórica por pessoa</div>' +
+    '<div class="form">' +
+      '<select id="mediaPessoa">' + opcoes + '</select>' +
+      '<button class="botao" onclick="mostrarMediaPessoa()">Média da Pessoa</button>' +
+    '</div><br><div id="resultadoMedia"></div>';
 }
 
 function mostrarMediaPessoa() {
-  const nome = document.getElementById("mediaPessoa")?.value;
-  const lista = Object.values(banco.avaliacoes || {}).filter(av => av.nome === nome);
+  var nome = document.getElementById("mediaPessoa") && document.getElementById("mediaPessoa").value;
+  var lista = Object.values(banco.avaliacoes || {}).filter(function (av) {
+    return av.nome === nome;
+  });
 
   if (!lista.length) {
-    document.getElementById("resultadoMedia").innerHTML =
-      `<div class="item">Sem avaliações.</div>`;
+    document.getElementById("resultadoMedia").innerHTML = '<div class="item">Sem avaliações.</div>';
     return;
   }
 
-  let t = { forca:0, velocidade:0, inteligencia:0, habilidade:0, agilidade:0, memoria:0, geral:0 };
-  lista.forEach(av => {
+  var t = { forca: 0, velocidade: 0, inteligencia: 0, habilidade: 0, agilidade: 0, memoria: 0, geral: 0 };
+  lista.forEach(function (av) {
     t.forca += av.forca || 0;
     t.velocidade += av.velocidade || 0;
     t.inteligencia += av.inteligencia || 0;
@@ -514,131 +443,118 @@ function mostrarMediaPessoa() {
     t.geral += av.notaGeral || 0;
   });
 
-  const q = lista.length;
-  const media = {
-    forca: (t.forca / q).toFixed(2),
-    velocidade: (t.velocidade / q).toFixed(2),
-    inteligencia: (t.inteligencia / q).toFixed(2),
-    habilidade: (t.habilidade / q).toFixed(2),
-    agilidade: (t.agilidade / q).toFixed(2),
-    memoria: (t.memoria / q).toFixed(2),
-    geral: (t.geral / q).toFixed(2)
-  };
-
-  document.getElementById("resultadoMedia").innerHTML = `
-    <div class="card">
-      <h3>👤 ${nome}</h3>
-      Força: ${media.forca}<br>
-      Velocidade: ${media.velocidade}<br>
-      Inteligência: ${media.inteligencia}<br>
-      Habilidade: ${media.habilidade}<br>
-      Agilidade: ${media.agilidade}<br>
-      Memória: ${media.memoria}<br><br>
-      <b>Nota Geral: ${media.geral}</b><br>
-      Classificação: ${classificar(media.geral)}
-    </div>`;
+  var q = lista.length;
+  document.getElementById("resultadoMedia").innerHTML =
+    '<div class="card">' +
+      '<h3>👤 ' + nome + '</h3>' +
+      'Força: ' + (t.forca / q).toFixed(2) + '<br>' +
+      'Velocidade: ' + (t.velocidade / q).toFixed(2) + '<br>' +
+      'Inteligência: ' + (t.inteligencia / q).toFixed(2) + '<br>' +
+      'Habilidade: ' + (t.habilidade / q).toFixed(2) + '<br>' +
+      'Agilidade: ' + (t.agilidade / q).toFixed(2) + '<br>' +
+      'Memória: ' + (t.memoria / q).toFixed(2) + '<br><br>' +
+      '<b>Nota Geral: ' + (t.geral / q).toFixed(2) + '</b><br>' +
+      'Classificação: ' + classificar(t.geral / q) +
+    '</div>';
 }
 
-/* ==========================
-RANKING
-========================== */
 function ranking() {
-  const rankingArr = [];
-  Object.keys(banco.pessoas || {}).forEach(nome => {
-    const avals = Object.values(banco.avaliacoes || {}).filter(av => av.nome === nome);
+  var rankingArr = [];
+  Object.keys(banco.pessoas || {}).forEach(function (nome) {
+    var avals = Object.values(banco.avaliacoes || {}).filter(function (av) {
+      return av.nome === nome;
+    });
     if (!avals.length) return;
-    const media = avals.reduce((t, av) => t + Number(av.notaGeral || 0), 0) / avals.length;
-    rankingArr.push({ nome, nota: media });
+    var media = avals.reduce(function (t, av) {
+      return t + Number(av.notaGeral || 0);
+    }, 0) / avals.length;
+    rankingArr.push({ nome: nome, nota: media });
   });
 
-  rankingArr.sort((a, b) => b.nota - a.nota);
+  rankingArr.sort(function (a, b) { return b.nota - a.nota; });
 
-  let html = "";
-  rankingArr.forEach((pessoa, index) => {
-    const medalha = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "";
-    html += `
-      <div class="item">
-        <b>${medalha} #${index + 1} ${pessoa.nome}</b><br>
-        Nota: ${pessoa.nota.toFixed(2)}<br>
-        Classe: ${classificar(pessoa.nota)}
-      </div>`;
+  var html = "";
+  rankingArr.forEach(function (pessoa, index) {
+    var medalha = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "";
+    html +=
+      '<div class="item">' +
+        '<b>' + medalha + ' #' + (index + 1) + ' ' + pessoa.nome + '</b><br>' +
+        'Nota: ' + pessoa.nota.toFixed(2) + '<br>' +
+        'Classe: ' + classificar(pessoa.nota) +
+      '</div>';
   });
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Ranking</div>
-    <div class="subtitulo">Maiores notas gerais</div>
-    <div class="lista">${html || '<div class="item">Sem avaliações.</div>'}</div>`;
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Ranking</div>' +
+    '<div class="subtitulo">Maiores notas gerais</div>' +
+    '<div class="lista">' + (html || '<div class="item">Sem avaliações.</div>') + '</div>';
 }
 
-/* ==========================
-HISTÓRICO
-========================== */
 function historico() {
-  const lista = Object.values(banco.avaliacoes || {})
-    .sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
-
-  let html = "";
-  lista.forEach(av => {
-    html += `
-      <div class="item">
-        <b>👤 ${av.nome}</b><br>
-        📅 ${av.ano}<br>
-        ⭐ Nota Geral: ${av.notaGeral}<br>
-        🏷 Classe: ${av.classificacao}<br><br>
-        💪 ${av.forca} | ⚡ ${av.velocidade} | 🧠 ${av.inteligencia} |
-        🎯 ${av.habilidade} | 🤸 ${av.agilidade} | 👁 ${av.memoria}
-        <small>${av.data || ""}</small>
-      </div>`;
+  var lista = Object.values(banco.avaliacoes || []).sort(function (a, b) {
+    return String(b.data || "").localeCompare(String(a.data || ""));
   });
 
-  document.getElementById("conteudo").innerHTML = `
-    <div class="titulo">Histórico</div>
-    <div class="subtitulo">Todas as avaliações registradas</div>
-    <div class="lista">${html || '<div class="item">Nenhuma avaliação.</div>'}</div>`;
+  // fix: Object.values needs object
+  lista = Object.values(banco.avaliacoes || {}).sort(function (a, b) {
+    return String(b.data || "").localeCompare(String(a.data || ""));
+  });
+
+  var html = "";
+  lista.forEach(function (av) {
+    html +=
+      '<div class="item">' +
+        '<b>👤 ' + av.nome + '</b><br>' +
+        '📅 ' + av.ano + '<br>' +
+        '⭐ Nota Geral: ' + av.notaGeral + '<br>' +
+        '🏷 Classe: ' + av.classificacao + '<br><br>' +
+        '💪 ' + av.forca + ' | ⚡ ' + av.velocidade + ' | 🧠 ' + av.inteligencia + ' | ' +
+        '🎯 ' + av.habilidade + ' | 🤸 ' + av.agilidade + ' | 👁 ' + av.memoria +
+        '<small>' + (av.data || "") + '</small>' +
+      '</div>';
+  });
+
+  document.getElementById("conteudo").innerHTML =
+    '<div class="titulo">Histórico</div>' +
+    '<div class="subtitulo">Todas as avaliações registradas</div>' +
+    '<div class="lista">' + (html || '<div class="item">Nenhuma avaliação.</div>') + '</div>';
 }
 
-/* ==========================
-CONCLUSÃO DO ANO
-========================== */
 function avaliadosAnoAtual() {
-  const ano = banco.configuracoes?.anoAtual || anoAtual();
-  return Object.values(banco.avaliacoes || {})
-    .filter(av => String(av.ano) === String(ano));
+  var ano = (banco.configuracoes && banco.configuracoes.anoAtual) || anoAtual();
+  return Object.values(banco.avaliacoes || {}).filter(function (av) {
+    return String(av.ano) === String(ano);
+  });
 }
 
 function todosAvaliadosAno() {
-  const pessoas = Object.keys(banco.pessoas || {});
-  if (!pessoas.length) return false;
-  const avaliados = avaliadosAnoAtual();
-  return pessoas.every(nome => avaliados.some(av => av.nome === nome));
+  var pessoasNomes = Object.keys(banco.pessoas || {});
+  if (!pessoasNomes.length) return false;
+  var avaliados = avaliadosAnoAtual();
+  return pessoasNomes.every(function (nome) {
+    return avaliados.some(function (av) { return av.nome === nome; });
+  });
 }
 
 function top3Ano() {
-  return avaliadosAnoAtual()
-    .sort((a, b) => (b.notaGeral || 0) - (a.notaGeral || 0))
-    .slice(0, 3);
+  return avaliadosAnoAtual().sort(function (a, b) {
+    return (b.notaGeral || 0) - (a.notaGeral || 0);
+  }).slice(0, 3);
 }
 
 async function anunciarConclusao() {
   if (!todosAvaliadosAno()) return;
-
-  const ano = banco.configuracoes?.anoAtual || anoAtual();
-  const top = top3Ano();
-  const texto =
-`🏆 Todos os membros foram avaliados em ${ano}
-
-🥇 ${top[0]?.nome || "-"}
-🥈 ${top[1]?.nome || "-"}
-🥉 ${top[2]?.nome || "-"}
-
-Consulte o SAA para ver os resultados completos.`;
-
+  var ano = (banco.configuracoes && banco.configuracoes.anoAtual) || anoAtual();
+  var top = top3Ano();
+  var texto =
+    "🏆 Todos os membros foram avaliados em " + ano + "\n\n" +
+    "🥇 " + ((top[0] && top[0].nome) || "-") + "\n" +
+    "🥈 " + ((top[1] && top[1].nome) || "-") + "\n" +
+    "🥉 " + ((top[2] && top[2].nome) || "-") + "\n\n" +
+    "Consulte o SAA para ver os resultados completos.";
   await enviarSMN(texto);
 }
 
-/* ==========================
-EXPORT + BOOT
-========================== */
 window.dashboard = dashboard;
 window.pessoas = pessoas;
 window.cadastrarPessoa = cadastrarPessoa;
@@ -649,9 +565,8 @@ window.medias = medias;
 window.mostrarMediaPessoa = mostrarMediaPessoa;
 window.ranking = ranking;
 window.historico = historico;
-window.enviarSMN = enviarSMN;
 
-(async () => {
+(async function () {
   await carregar();
   dashboard();
 })();
